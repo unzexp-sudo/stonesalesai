@@ -43,7 +43,7 @@ Key invariants:
 | Security | `users`, `sessions`, `api_keys`, `audit_log` |
 | Configuration | `settings`, `system_state`, `markets`, `pipeline_stages`, `scoring_weights` |
 | Integrations | `integrations`, `webhook_events`, `ai_calls` |
-| Companies | `companies`, `company_aliases`, `sources`, `evidence`, `research_runs`, `offerings`, `company_offering_fit` |
+| Companies | `companies`, `company_aliases`, `sources`, `evidence`, `research_runs`, `offerings`, `company_offering_fit`; company records also carry Maps place ID, phone, maps URL, rating and review count |
 | Contacts | `contacts`, `contact_evidence`, `consent_records`, `suppressions` |
 | Trade | `import_records`, `market_trade_stats` |
 | Scoring | `lead_scores` |

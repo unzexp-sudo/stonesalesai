@@ -1,14 +1,14 @@
 import { now, id, json } from '../util/ids.js';
 
 const MARKETS = [
-  ['ID', 'Indonesia', 'IDR', ['id', 'en'], 'Asia/Jakarta', 90, { region: 'Southeast Asia', notes: 'Local-language first; distributor and project channels common. Compliance draft requires review.' }],
+  ['ID', 'Indonesia', 'IDR', ['id', 'en'], 'Asia/Jakarta', 90, { region: 'Southeast Asia', cities: ['Jakarta', 'Surabaya', 'Bandung', 'Medan'], notes: 'Local-language first; distributor and project channels common. Compliance draft requires review.' }],
   ['VN', 'Vietnam', 'VND', ['vi', 'en'], 'Asia/Ho_Chi_Minh', 90, { region: 'Southeast Asia', notes: 'Relationship-led buying; local-language materials preferred. Compliance draft requires review.' }],
   ['TH', 'Thailand', 'THB', ['th', 'en'], 'Asia/Bangkok', 80, { region: 'Southeast Asia', notes: 'Local distributor relationships and site visits matter. Compliance draft requires review.' }],
   ['MY', 'Malaysia', 'MYR', ['ms', 'en', 'zh'], 'Asia/Kuala_Lumpur', 80, { region: 'Southeast Asia', notes: 'English and Chinese business communication common. Compliance draft requires review.' }],
   ['SG', 'Singapore', 'SGD', ['en', 'zh', 'ms'], 'Asia/Singapore', 75, { region: 'Southeast Asia', notes: 'Regional trading and procurement hub. Compliance draft requires review.' }],
   ['PH', 'Philippines', 'PHP', ['en', 'fil'], 'Asia/Manila', 70, { region: 'Southeast Asia', notes: 'English widely used in B2B. Compliance draft requires review.' }],
   ['KH', 'Cambodia', 'KHR', ['km', 'en'], 'Asia/Phnom_Penh', 60, { region: 'Southeast Asia', notes: 'Relationship-led; verify counterparties carefully. Compliance draft requires review.' }],
-  ['IN', 'India', 'INR', ['en', 'hi'], 'Asia/Kolkata', 85, { region: 'South Asia', notes: 'Large, price-sensitive market; importer and distributor channels. Compliance draft requires review.' }],
+  ['IN', 'India', 'INR', ['en', 'hi'], 'Asia/Kolkata', 85, { region: 'South Asia', cities: ['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Pune'], notes: 'Large, price-sensitive market; importer and distributor channels. Compliance draft requires review.' }],
   ['AU', 'Australia', 'AUD', ['en'], 'Australia/Sydney', 70, { region: 'Oceania', notes: 'English-language B2B; strong importer/distributor ecosystem. Compliance draft requires review.' }],
 ];
 
@@ -63,7 +63,7 @@ const AGENT_MAX_TOOL_CALLS = {
 
 const AGENTS = [
   ['market_research', 'Market Research', 'Researches target-market conditions, buyer segments and market-specific sales context using only available sources. Records gaps rather than inventing facts.', ['search.web', 'market.profile', 'market.brief.save', 'knowledge.search', 'offerings.list', 'analytics.performance'], { requiresSearch: false }],
-  ['company_discovery', 'Company Discovery', 'Finds genuinely new candidate companies from permitted configured sources, imports or operator submissions, and deduplicates before creating records.', ['research.capacity', 'campaigns.get', 'market.profile', 'search.web', 'companies.lookup', 'companies.create', 'evidence.record', 'offerings.list', 'opportunities.create'], { requiresSearch: false }],
+  ['company_discovery', 'Company Discovery', 'Finds genuinely new candidate companies from permitted configured sources, imports or operator submissions, and deduplicates before creating records.', ['research.capacity', 'campaigns.get', 'market.profile', 'search.web', 'search.maps', 'companies.lookup', 'companies.create', 'evidence.record', 'offerings.list', 'opportunities.create'], { requiresSearch: false }],
   ['company_verification', 'Company Verification', 'Verifies legal/trading identity, website credibility and active-business signals from public sources. Marks confidence and sources.', ['companies.get', 'companies.verify', 'companies.update', 'web.fetch', 'dns.lookup', 'evidence.record', 'contacts.list', 'knowledge.search'], {}],
   ['import_intelligence', 'Import Intelligence', 'Collects company-level trade evidence from licensed/uploaded datasets and clearly distinguishes it from market-level statistics.', ['companies.get', 'imports.list', 'trade.lookup', 'evidence.record', 'analytics.performance'], { requiresTradeData: false }],
   ['decision_maker_discovery', 'Decision-Maker Discovery', 'Finds commercially relevant named people from public company pages and verified sources, with evidence and confidence.', ['companies.get', 'web.fetch', 'contacts.list', 'contacts.create', 'evidence.record'], {}],
@@ -82,7 +82,7 @@ const OFFERINGS = [
 ];
 
 const INTEGRATIONS = [
-  ['search', 'Web Search Provider', 'research', ['Brave Search API', 'Google Programmable Search', 'SerpAPI or Bing Web Search'], 'search.web', 'Configure a permitted search API for market and company discovery. No provider is connected.'],
+  ['search', 'Web Search Provider', 'research', ['Serper.dev Google Search + Maps (recommended)', 'Brave Search API', 'Google Programmable Search', 'SerpAPI', 'Bing Web Search'], 'search.web', 'Choose Serper.dev (recommended low-cost Google Search + Maps), Brave, Google CSE, SerpAPI or Bing. Serper provides both organic web and Google Maps keyword discovery. No provider is connected until the owner supplies a key and a real test passes.'],
   ['ai_gateway', 'AI Model Gateway', 'ai', ['OpenAI-compatible endpoint', 'Anthropic Messages API', 'DeepSeek API'], 'ai.complete', 'Optional. Without credentials the deterministic evidence engine is used and labelled as such.'],
   ['smtp', 'Outbound Email (SMTP)', 'email', ['SMTP host', 'port', 'username', 'password/app password', 'verified From address'], 'email.send', 'Real SMTP transport. Requires owner-supplied account and authentication (SPF/DKIM/DMARC) before activation.'],
   ['email_webhook', 'Inbound Email Webhook', 'email', ['Signed webhook from owner email provider'], 'email.receive', 'Optional provider webhook. Requires an HMAC secret supplied by the owner.'],
@@ -90,7 +90,7 @@ const INTEGRATIONS = [
   ['whatsapp', 'WhatsApp Business Cloud API', 'messaging', ['Meta app', 'WABA ID', 'phone number ID', 'permanent access token', 'app secret', 'approved templates'], 'whatsapp.send', 'Official Cloud API only. Requires Meta business verification, phone number and template approval.'],
   ['instagram', 'Instagram Messaging API', 'messaging', ['Meta app', 'Instagram professional account ID', 'access token', 'app secret'], 'instagram.send', 'Official Messaging API only. No scraping, mass DMs or unauthorised automation.'],
   ['linkedin', 'LinkedIn Human-Assisted Workflow', 'messaging', ['No automated messaging API'], 'linkedin.assist', 'Human-assisted only. Creates tasks and logs manually sent messages; never automates connection requests or DMs.'],
-  ['trade_data', 'Licensed Trade Data', 'research', ['ImportGenius / Panjiva / Volza or other licensed provider', 'API key or scheduled export'], 'trade.lookup', 'No licensed shipment dataset is connected. Upload licensed CSV exports or configure a provider.'],
+  ['trade_data', 'Licensed Trade Data', 'research', ['ImportGenius / Panjiva / Volza or other licensed provider', 'API key or scheduled export'], 'trade.lookup', 'Licensed shipment/trade data only. A Serper search key does NOT belong here and does not provide company-level import records. Upload licensed CSV exports or configure a provider.'],
   ['malware_scan', 'Malware Scanning', 'security', ['ClamAV clamscan on host (optional)'], 'files.scan', 'Optional host scanner. Uploads are validated and quarantined for review when scanning is unavailable.'],
 ];
 
@@ -197,7 +197,7 @@ export function seedDatabase(db) {
         key, name, category,
         key === 'linkedin' ? 'connected' : 'awaiting_credentials',
         key === 'linkedin' ? 1 : 0,
-        json([capability]), json(perms), notes, ts, ts,
+        json(key === 'search' ? ['search.web', 'search.maps'] : [capability]), json(perms), notes, ts, ts,
       );
     }
 

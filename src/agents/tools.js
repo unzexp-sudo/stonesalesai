@@ -2,7 +2,7 @@ import dns from 'node:dns/promises';
 import { id, now, json, jsonParse, normalizeDomain } from '../util/ids.js';
 import { errors } from '../util/validate.js';
 import { addAlert, getSetting } from '../db/index.js';
-import { searchWeb, searchConfigured } from '../integrations/search.js';
+import { searchWeb, searchMaps, searchConfigured } from '../integrations/search.js';
 import { safeFetchPage, extractHtmlSignals, extractLinks } from '../integrations/http.js';
 import { getIntegrationRuntime } from '../integrations/registry.js';
 import { searchKnowledge, knowledgeContext, currentKnowledgeStatus, listFacts } from '../domain/knowledge.js';
@@ -28,13 +28,23 @@ function sourceFromPage(page, title = null) {
 }
 
 const impl = {
-  'search.web': async (db, { query, count = 10 }) => {
+  'search.web': async (db, { query, count = 10, gl = null, hl = null }) => {
     if (!searchConfigured(db)) return { available: false, reason: 'No permitted search provider is configured. This is an external activation dependency.', results: [] };
     try {
-      const results = await searchWeb(db, query, { count });
+      const results = await searchWeb(db, query, { count, gl, hl });
       return { available: true, results };
     } catch (error) {
       if (error.code === 'search_not_configured') return { available: false, reason: error.message, results: [] };
+      throw error;
+    }
+  },
+  'search.maps': async (db, { query, count = 20, location = null, gl = null, hl = null }) => {
+    if (!searchConfigured(db)) return { available: false, reason: 'No permitted search provider is configured. Configure Serper in Integrations.', results: [] };
+    try {
+      const results = await searchMaps(db, query, { count, location, gl, hl });
+      return { available: true, results };
+    } catch (error) {
+      if (error.code === 'maps_not_configured') return { available: false, reason: error.message, results: [] };
       throw error;
     }
   },

@@ -57,7 +57,11 @@ function levenshtein(a, b) {
   return prev[b.length];
 }
 
-export function findCompanyDuplicates(db, { name, countryCode, domain, website, excludeId = null }) {
+export function findCompanyDuplicates(db, { name, countryCode, domain, website, excludeId = null, googlePlaceId = null }) {
+  if (googlePlaceId) {
+    const byPlace = db.get('SELECT id, name, country_code, domain, website, verification_status, lead_score, status, created_at FROM companies WHERE google_place_id = ? AND deleted_at IS NULL', googlePlaceId);
+    if (byPlace && byPlace.id !== excludeId) return [{ ...byPlace, matchScore: 1, reasons: ['same_google_place_id'], nameSimilarity: 1 }];
+  }
   const normalized = normalizeCompanyName(name);
   const normalizedDomain = normalizeDomain(domain || website);
   const candidates = db.all(
@@ -180,7 +184,7 @@ export function createCompany(db, input, actor = null, { allowDuplicate = false,
   if (!market) throw errors.badRequest('Unsupported country code. Add the market in Settings first.');
   const website = input.website ? url(input.website, { name: 'Website' }) : null;
   const domain = normalizeDomain(website || input.domain);
-  const duplicates = findCompanyDuplicates(db, { name, countryCode, website, domain });
+  const duplicates = findCompanyDuplicates(db, { name, countryCode, website, domain, googlePlaceId: input.googlePlaceId || null });
   if (duplicates.length && !allowDuplicate) {
     throw errors.conflict('A possible duplicate company already exists', { duplicates });
   }
@@ -199,6 +203,10 @@ export function createCompany(db, input, actor = null, { allowDuplicate = false,
     verification_status: 'unverified', evidence_confidence: 0, qualification_status: 'unqualified',
     lead_score: 0, score_confidence: 0, score_breakdown_json: '{}', status: 'active',
     source_type: optionalStr(input.sourceType, { max: 50 }) || 'manual', source_url: input.sourceUrl ? url(input.sourceUrl, { required: false }) : null,
+    phone: normalizePhone(input.phone), maps_url: input.mapsUrl ? url(input.mapsUrl, { required: false }) : null,
+    rating: input.rating !== undefined && input.rating !== null ? Number(input.rating) : null,
+    review_count: input.reviewCount !== undefined && input.reviewCount !== null ? Number(input.reviewCount) : null,
+    google_place_id: optionalStr(input.googlePlaceId, { max: 200 }),
     assigned_to: input.assignedTo || null, tags_json: json(Array.isArray(input.tags) ? input.tags.slice(0, 20) : []),
     last_researched_at: null, next_research_at: null, created_by: actor?.id || null,
     created_at: ts, updated_at: ts, deleted_at: null,
@@ -226,7 +234,7 @@ export function createCompany(db, input, actor = null, { allowDuplicate = false,
 export function updateCompany(db, companyId, patch, actor = null) {
   const company = db.get('SELECT * FROM companies WHERE id = ? AND deleted_at IS NULL', companyId);
   if (!company) throw errors.notFound('Company not found');
-  const allowed = ['name', 'trading_name', 'city', 'address', 'website', 'category', 'business_type', 'description', 'size_band', 'employees_estimate', 'verification_status', 'qualification_status', 'status', 'assigned_to', 'tags_json', 'verification_notes', 'source_url'];
+  const allowed = ['name', 'trading_name', 'city', 'address', 'website', 'category', 'business_type', 'description', 'size_band', 'employees_estimate', 'verification_status', 'qualification_status', 'status', 'assigned_to', 'tags_json', 'verification_notes', 'source_url', 'phone', 'maps_url', 'rating', 'review_count', 'google_place_id'];
   const data = {};
   for (const [key, value] of Object.entries(patch)) {
     if (!allowed.includes(key)) continue;
@@ -246,6 +254,11 @@ export function updateCompany(db, companyId, patch, actor = null) {
     data.country_code = code;
   }
   if (patch.tags) data.tags_json = json(patch.tags.slice(0, 20));
+  if (patch.phone !== undefined) data.phone = normalizePhone(patch.phone);
+  if (patch.mapsUrl !== undefined) data.maps_url = patch.mapsUrl ? url(patch.mapsUrl, { required: false }) : null;
+  if (patch.rating !== undefined) data.rating = patch.rating === null ? null : Number(patch.rating);
+  if (patch.reviewCount !== undefined) data.review_count = patch.reviewCount === null ? null : Number(patch.reviewCount);
+  if (patch.googlePlaceId !== undefined) data.google_place_id = patch.googlePlaceId || null;
   if (patch.tradingName !== undefined) data.trading_name = patch.tradingName;
   if (patch.businessType !== undefined) data.business_type = patch.businessType;
   if (patch.sizeBand !== undefined) data.size_band = patch.sizeBand;

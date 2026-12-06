@@ -38,8 +38,10 @@ The suite uses Node's built-in test runner, real SQLite databases, a real epheme
 | 17 | Approved-document email attachment | Multipart MIME attachment is delivered by the real SMTP adapter |
 | 18 | Offering-fit ranking | Multi-category fit scores and ranks above single-category fit; pitches differ |
 | 19 | Configurable offering scope API | Owner can add a target offering and evaluate company fit |
+| 20 | Serper web + Maps adapter | Serper web results and Maps places normalize correctly; Maps discovery stores phone/place ID |
+| 21 | Serper maps discovery | Company discovery creates map-sourced companies with address/phone and source evidence |
 
-Run result at build time: **19 tests passed, 0 failed**.
+Run result at build time: **21 tests passed, 0 failed**.
 
 ## Specified acceptance items
 

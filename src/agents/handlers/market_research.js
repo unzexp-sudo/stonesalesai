@@ -16,7 +16,7 @@ export default async function marketResearch(ctx) {
   ];
   if (searchTool) {
     for (const query of queries) {
-      const result = await searchTool({ query, count: 8 });
+      const result = await searchTool({ query, count: 8, gl: countryCode.toLowerCase(), hl: (market.languages || ['en'])[0] || 'en' });
       if (!result.available) {
         gaps.push(result.reason);
         break;

@@ -6,6 +6,7 @@ This repository is a **working, dependency-free implementation** of the supplied
 
 ## What is implemented
 
+- **Search providers**: Serper.dev (Google web + Google Maps keyword discovery), Brave, Google CSE, SerpAPI and Bing. Serper is the recommended low-cost provider for Maps + organic search.
 - **Configurable target offering scope**: the owner can add categories such as floor tiles and aluminium building systems. Discovery searches each category, qualification and scoring evaluate single- versus multi-category fit, and sales strategy/outreach tailor the pitch to what the company actually sells. These are scope categories, never invented product specifications.
 - **12 coordinated agents** through a central orchestrator: market research, company discovery, verification, import intelligence, decision-maker discovery, buyer qualification, lead scoring, duplicate detection, sales strategy, outreach, conversation intelligence and follow-up intelligence.
 - **Evidence-first CRM**: companies, contacts, evidence ledger, 18-stage pipeline, opportunities, activities, timeline and audit trail.
@@ -45,7 +46,7 @@ Then:
 ## Verify
 
 ```bash
-npm test          # 19 tests, no external credentials required
+npm test          # 21 tests, no external credentials required
 node scripts/integrity.js
 npm run backup
 ```

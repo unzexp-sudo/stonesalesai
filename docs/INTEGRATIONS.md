@@ -10,13 +10,15 @@ Configure integrations in **Integrations → Configure**. Credentials are AES-25
 ## 1. Web search (`search`)
 
 - **Used by**: market research, company discovery.
-- **Providers supported**: Brave Search API, Google Programmable Search, SerpAPI, Bing Web Search.
-- **Config**: `{ "provider": "brave|google|serpapi|bing", "cx": "..." }` (`cx` only for Google).
+- **Providers supported**: Serper.dev (recommended; Google web + Google Maps), Brave Search API, Google Programmable Search, SerpAPI, Bing Web Search.
+- **Config**: `{ "provider": "serper|brave|google|serpapi|bing", "baseUrl": "optional override", "gl": "id", "hl": "id", "cx": "..." }` (`cx` only for Google).
 - **Secrets**: `{ "apiKey": "..." }`.
+- **Serper**: uses `POST https://google.serper.dev/search` for organic results and `POST https://google.serper.dev/maps` for local keyword discovery. A Serper key is a search credential and is **not** a licensed trade dataset.
+- **Google Maps**: available only when Serper is selected. Maps discovery uses country/city/language context and stores place ID, address, phone, website, category and rating on the company record. It does not provide decision-makers, emails or import records.
 - **Permissions/term requirements**: a permitted search API and compliance with provider terms. Do not scrape search engines.
 - **Limits**: max 20 results per query; no bulk pagination.
 - **Failure**: status `error`, visible alert; agents return a gap rather than inventing results.
-- **Test**: performs a real query against the provider.
+- **Test**: performs a real organic query and, for Serper, a small Maps query against the provider. This consumes provider credits.
 
 ## 2. AI gateway (`ai_gateway`)
 
@@ -87,6 +89,7 @@ Configure integrations in **Integrations → Configure**. Credentials are AES-25
 ## 9. Licensed trade data (`trade_data`)
 
 - **Status**: awaiting subscription.
+- **Do not use a Serper key here.** Serper is a search API, not shipment data. Use the **Web Search Provider** integration for Serper.
 - **Behaviour**: no provider is bundled. Company-level records can be imported from an owner-uploaded licensed CSV (`Research Queue → Import licensed trade CSV`). National statistics can be recorded separately and never attributed to a company.
 - **Provider adapter**: the registry documents the requirement; the platform does not self-provision a trade database.
 

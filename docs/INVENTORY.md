@@ -64,7 +64,7 @@ This avoids new frameworks, databases, hosting providers, AI agents frameworks, 
 ### External dependencies requiring owner action (Milestone B)
 | Dependency | Needed for | Current state |
 |---|---|---|
-| Permitted search API (Brave/Google CSE/SerpAPI/Bing) | Automated discovery and market research | Awaiting credentials |
+| Permitted search API (Serper/Brave/Google CSE/SerpAPI/Bing) | Automated discovery, Google Maps keyword discovery and market research | Awaiting credentials |
 | AI model endpoint/key | AI-assisted classification, drafting, translation | Awaiting credentials; deterministic fallback active |
 | SMTP account/domain | Email sending | Awaiting credentials and SPF/DKIM/DMARC setup |
 | IMAP account **or** signed email webhook | Inbound email | Awaiting credentials/webhook secret |
