@@ -1,0 +1,41 @@
+import { register as auth } from './auth.js';
+import { register as dashboard } from './dashboard.js';
+import { register as companies } from './companies.js';
+import { register as contacts } from './contacts.js';
+import { register as conversations } from './conversations.js';
+import { register as crm } from './crm.js';
+import { register as knowledge } from './knowledge.js';
+import { register as pricing } from './pricing.js';
+import { register as outreach } from './outreach.js';
+import { register as campaigns } from './campaigns.js';
+import { register as integrations } from './integrations.js';
+import { register as policy } from './policy.js';
+import { register as agents } from './agents.js';
+import { register as admin } from './admin.js';
+import { register as approvals } from './approvals.js';
+import { register as imports } from './imports.js';
+import { register as webhooks } from './webhooks.js';
+import { register as publicRoutes } from './public.js';
+import { register as tasks } from './tasks.js';
+
+export function registerRoutes(router, deps) {
+  auth(router, deps);
+  dashboard(router, deps);
+  companies(router, deps);
+  contacts(router, deps);
+  conversations(router, deps);
+  crm(router, deps);
+  knowledge(router, deps);
+  pricing(router, deps);
+  outreach(router, deps);
+  campaigns(router, deps);
+  integrations(router, deps);
+  policy(router, deps);
+  agents(router, deps);
+  admin(router, deps);
+  approvals(router, deps);
+  imports(router, deps);
+  webhooks(router, deps);
+  publicRoutes(router, deps);
+  tasks(router, deps);
+}
