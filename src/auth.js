@@ -80,7 +80,14 @@ export function createUser(db, { email, password, name, role = 'sales', mustChan
 export function bootstrapAdmin(db) {
   const existing = db.get('SELECT COUNT(*) AS c FROM users');
   if (Number(existing.c) > 0) return null;
-  const password = config.initialAdminPassword || crypto.randomBytes(18).toString('base64url');
+  const supplied = config.initialAdminPassword;
+  if (supplied && String(supplied).length < 12) {
+    throw new Error(
+      `ADMIN_PASSWORD is too short: ${String(supplied).length} character(s), minimum is 12. `
+      + 'Set a stronger ADMIN_PASSWORD before starting, or leave ADMIN_PASSWORD unset to have one generated into DATA_DIR/initial-admin.txt.',
+    );
+  }
+  const password = supplied || crypto.randomBytes(18).toString('base64url');
   const user = createUser(db, {
     email: config.initialAdminEmail,
     password,

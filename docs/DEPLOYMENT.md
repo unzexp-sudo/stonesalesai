@@ -35,7 +35,7 @@ Set `TRUST_PROXY=1` only when a trusted reverse proxy is in front; the current b
 | `HOST` / `PORT` | HTTP bind | `0.0.0.0` / platform `PORT` when hosted; otherwise `127.0.0.1` / `4310` |
 | `APP_URL` | public base URL used in unsubscribe/quote links and secure-cookie decisions | `https://$RAILWAY_PUBLIC_DOMAIN` when served by Railway; otherwise loopback |
 | `DATA_DIR` | SQLite, uploads, backups, logs, master key | `./var` |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | first-boot admin only | generated |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | first-boot admin only; the password must be **12+ characters** or startup aborts with a fatal error | generated |
 | `STONE_MASTER_KEY` | 32-byte base64/hex encryption key; otherwise generated file | generated |
 | `SESSION_HOURS` | session lifetime | `12` |
 | `UPLOAD_MAX_MB` | per-file upload cap | `50` |

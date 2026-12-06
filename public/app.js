@@ -49,7 +49,11 @@ async function api(path, { method = 'GET', body, form, headers = {}, allowAuthEr
   if (res.status === 401 && !allowAuthError) { S.user = null; renderLogin(); throw new Error('Session expired'); }
   if (res.status === 403 && payload?.error?.code === 'password_change_required' && !allowAuthError) { renderChangePassword(); throw new Error('Password change required'); }
   if (!res.ok) {
-    const err = new Error(payload?.error?.message || `Request failed (${res.status})`);
+    const unreachable = [502, 503, 504].includes(res.status);
+    const message = unreachable
+      ? `The server is not responding (HTTP ${res.status}). The deployment may still be starting, or it stopped — check the host logs for the last error line.`
+      : (payload?.error?.message || `Request failed (${res.status})`);
+    const err = new Error(message);
     err.status = res.status; err.payload = payload;
     throw err;
   }
@@ -175,7 +179,7 @@ function renderLogin(error = '') {
           <label class="field"><span class="lbl">Password</span><input class="input" type="password" name="password" autocomplete="current-password" required></label>
           <button class="btn primary" style="width:100%;padding:11px" type="submit">Sign in</button>
         </form>
-        <div class="help">First run? The one-time administrator credentials are in <code>var/initial-admin.txt</code> on the host. Change the password at first login. External integrations remain unconfigured until you supply credentials and complete review.</div>
+        <div class="help">First run? If <code>ADMIN_PASSWORD</code> was set it must be at least <strong>12 characters</strong>. Otherwise the one-time administrator credentials are in <code>var/initial-admin.txt</code> on the host. Change the password at first login. External integrations remain unconfigured until you supply credentials and complete review.</div>
       </div>
     </section>`;
   $('#login-form').onsubmit = async (e) => {
