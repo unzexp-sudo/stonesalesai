@@ -1,12 +1,13 @@
-import { composePlainMessage, cleanFact } from '../helpers.js';
+import { composePlainMessage, composePortfolioMessage } from '../helpers.js';
 
 export default async function followupIntelligence(ctx) {
   const limit = Math.min(Number(ctx.input.limit) || 10, 25);
   const candidates = await ctx.tools['outreach.followupCandidates']({ limit });
   const products = await ctx.tools['knowledge.products']({ limit: 20 });
-  if (!products.length) {
-    ctx.escalate('Follow-up generation blocked: no approved product catalogue is available.', { severity: 'warning' });
-    return { generated: 0, reason: 'approved_catalogue_required', candidates: candidates.length };
+  const offerings = ctx.tools['offerings.list'] ? await ctx.tools['offerings.list']() : [];
+  if (!products.length && !offerings.length) {
+    ctx.escalate('Follow-up generation blocked: no approved product catalogue or target offering scope is available.', { severity: 'warning' });
+    return { generated: 0, reason: 'approved_catalogue_or_target_scope_required', candidates: candidates.length };
   }
   const generated = [];
   const skipped = [];
@@ -16,10 +17,13 @@ export default async function followupIntelligence(ctx) {
     if (!strategy) { skipped.push({ companyId: candidate.company_id, reason: 'strategy_missing' }); continue; }
     const contact = (company.contacts || []).find((c) => c.id === candidate.contact_id);
     if (!contact) { skipped.push({ companyId: candidate.company_id, reason: 'contact_missing' }); continue; }
-    const body = composePlainMessage({
-      contact, company, products: products.slice(0, 3), language: contact.language || strategy.language || 'en',
-      isFollowUp: true, step: candidate.sequenceStep, catalogueAvailable: true,
-    });
+    const fit = ctx.tools['offerings.evaluate'] ? await ctx.tools['offerings.evaluate']({ companyId: candidate.company_id, persist: true }) : { configured: false, fitLevel: 'unknown', matched: [], all: [] };
+    const body = fit.configured
+      ? composePortfolioMessage({ contact, company, fit, products: products.slice(0, 3), language: contact.language || strategy.language || 'en', isFollowUp: true })
+      : composePlainMessage({
+        contact, company, products: products.slice(0, 3), language: contact.language || strategy.language || 'en',
+        isFollowUp: true, step: candidate.sequenceStep, catalogueAvailable: true,
+      });
     const result = await ctx.tools['outreach.draft']({
       companyId: candidate.company_id, contactId: candidate.contact_id, channel: candidate.channel,
       body, subject: candidate.channel === 'email' ? `Following up — ${company.name}` : null,

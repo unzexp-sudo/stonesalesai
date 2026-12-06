@@ -6,6 +6,7 @@ This repository is a **working, dependency-free implementation** of the supplied
 
 ## What is implemented
 
+- **Configurable target offering scope**: the owner can add categories such as floor tiles and aluminium building systems. Discovery searches each category, qualification and scoring evaluate single- versus multi-category fit, and sales strategy/outreach tailor the pitch to what the company actually sells. These are scope categories, never invented product specifications.
 - **12 coordinated agents** through a central orchestrator: market research, company discovery, verification, import intelligence, decision-maker discovery, buyer qualification, lead scoring, duplicate detection, sales strategy, outreach, conversation intelligence and follow-up intelligence.
 - **Evidence-first CRM**: companies, contacts, evidence ledger, 18-stage pipeline, opportunities, activities, timeline and audit trail.
 - **Company knowledge**: document uploads, preservation, hashing/versioning, native extraction for text/CSV/HTML/DOCX/XLSX/PPTX and text-based PDFs, FTS5 search, fact extraction, conflict detection, approval workflow and low-confidence review.
@@ -19,7 +20,7 @@ This repository is a **working, dependency-free implementation** of the supplied
 
 ## Quick start
 
-Prerequisites: **Node.js 25.x** (for built-in `node:sqlite`). No `npm install` is required.
+Prerequisites: **Node.js 22.5+** (for built-in `node:sqlite`; `npm start` passes `--experimental-sqlite` for releases where it is still gated). No `npm install` is required.
 
 ```bash
 cd "Stone Sales AI"
@@ -44,7 +45,7 @@ Then:
 ## Verify
 
 ```bash
-npm test          # 17 tests, no external credentials required
+npm test          # 19 tests, no external credentials required
 node scripts/integrity.js
 npm run backup
 ```

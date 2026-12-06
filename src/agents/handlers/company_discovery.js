@@ -10,6 +10,7 @@ export default async function companyDiscovery(ctx) {
   const countryCode = String(ctx.input.countryCode || '').toUpperCase();
   if (!countryCode) throw new Error('countryCode is required');
   const market = await ctx.tools['market.profile']({ countryCode });
+  const offerings = ctx.tools['offerings.list'] ? await ctx.tools['offerings.list']() : [];
   const capacity = await ctx.tools['research.capacity']();
   let campaign = null;
   let countryRemaining = capacity.remaining;
@@ -49,14 +50,17 @@ export default async function companyDiscovery(ctx) {
 
   if (!sourceRows.length && ctx.tools['search.web']) {
     const queries = Array.isArray(ctx.input.queries) && ctx.input.queries.length
-      ? ctx.input.queries.slice(0, 8)
-      : DEFAULT_QUERIES.map((q) => `${market.market.name} ${q}`);
-    for (const query of queries) {
-      const result = await ctx.tools['search.web']({ query, count: 10 });
+      ? ctx.input.queries.slice(0, 8).map((q) => ({ query: q, offering: null }))
+      : [
+        ...DEFAULT_QUERIES.map((q) => ({ query: `${market.market.name} ${q}`, offering: null })),
+        ...offerings.slice(0, 4).map((o) => ({ query: `${market.market.name} ${o.name} importer distributor`, offering: o })),
+      ];
+    for (const item of queries) {
+      const result = await ctx.tools['search.web']({ query: item.query, count: 10 });
       if (!result.available) break;
       const found = uniqueCandidateCompanies(result.results);
       for (const candidate of found) {
-        candidates.push({ ...candidate, sourceType: 'web_search', sourceTitle: candidate.sourceTitle || query });
+        candidates.push({ ...candidate, sourceType: 'web_search', sourceTitle: candidate.sourceTitle || item.query, discoveredFor: item.offering });
       }
       if (candidates.length >= maxToCreate * 2) break;
     }
@@ -72,11 +76,11 @@ export default async function companyDiscovery(ctx) {
         name: candidate.name, countryCode, city: candidate.city, website: candidate.website,
         description: candidate.description, category: candidate.category, businessType: candidate.businessType,
         sourceType: candidate.sourceType, sourceUrl: candidate.sourceUrl, sourceTitle: candidate.sourceTitle,
-        tags: ['discovered'],
+        tags: ['discovered', ...(candidate.discoveredFor ? [`offering:${candidate.discoveredFor.key}`] : [])],
       });
       await ctx.tools['evidence.record']({
         companyId: company.id, claimType: 'discovery_source',
-        claim: `Company candidate found via ${candidate.sourceType}${candidate.sourceTitle ? `: ${candidate.sourceTitle}` : ''}. Identity not yet verified.`,
+        claim: `Company candidate found via ${candidate.sourceType}${candidate.sourceTitle ? `: ${candidate.sourceTitle}` : ''}${candidate.discoveredFor ? ` while searching for the target offering "${candidate.discoveredFor.name}"` : ''}. Identity and product fit are not yet verified.`,
         classification: 'inferred', confidence: 0.4, sourceUrl: candidate.sourceUrl || candidate.website,
         sourceTitle: candidate.sourceTitle || candidate.name, sourceType: candidate.sourceType, reliability: 'low',
         agent: 'company_discovery',
@@ -103,6 +107,7 @@ export default async function companyDiscovery(ctx) {
     rejected: rejected.slice(0, 30),
     capacity,
     searchConfigured: Boolean(ctx.tools['search.web']),
+    offeringsSearched: offerings.map((o) => ({ key: o.key, name: o.name })),
     note: 'Candidates remain unverified. No purchasing activity is inferred from discovery.',
   };
 }

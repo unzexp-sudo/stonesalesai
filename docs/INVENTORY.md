@@ -41,6 +41,7 @@ This avoids new frameworks, databases, hosting providers, AI agents frameworks, 
 - Browser rendering of the operator console (no external CDN).
 
 ### Configured by owner (no code change)
+- Target offering scope (seeded with floor tiles and aluminium building systems; editable in Settings → Portfolio). This is not a product catalogue and contains no invented specifications or prices.
 - Nine initial markets; additional markets can be added in Settings → Policies.
 - Scoring weights and pipeline stages.
 - Country/channel policies, caps, quiet hours, approvals.

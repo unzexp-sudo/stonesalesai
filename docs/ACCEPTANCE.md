@@ -36,8 +36,10 @@ The suite uses Node's built-in test runner, real SQLite databases, a real epheme
 | 15 | Agent hourly cap | Second run blocked with 429 after configured limit |
 | 16 | MIME/PDF primitives | Base64 MIME decoding and text-based PDF extraction |
 | 17 | Approved-document email attachment | Multipart MIME attachment is delivered by the real SMTP adapter |
+| 18 | Offering-fit ranking | Multi-category fit scores and ranks above single-category fit; pitches differ |
+| 19 | Configurable offering scope API | Owner can add a target offering and evaluate company fit |
 
-Run result at build time: **17 tests passed, 0 failed**.
+Run result at build time: **19 tests passed, 0 failed**.
 
 ## Specified acceptance items
 

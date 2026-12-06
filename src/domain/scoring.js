@@ -1,6 +1,7 @@
 import { id, now, json, jsonParse, clamp, round, normalizeEmail, normalizePhone } from '../util/ids.js';
 import { errors } from '../util/validate.js';
 import { audit, activity, emitEvent } from '../db/index.js';
+import { offeringFitForScoring, savedOfferingFit, listOfferings } from './offerings.js';
 
 const DEFAULT_WEIGHTS = {
   purchasing_activity: 20,
@@ -163,15 +164,25 @@ export function scoreCompany(db, companyId, { actor = null, persist = true, agen
     add('sourcing_behaviour', 0, ['No company-specific sourcing-behaviour evidence.'], [], 'unknown');
   }
 
-  // 3. Catalogue relevance.
-  if (!products.length) {
-    add('catalogue_relevance', 0, ['No approved product catalogue is available. Upload and approve catalogue material before scoring relevance.'], [], 'unknown');
+  // 3. Relevance to configured target offerings and approved catalogue.
+  const offeringFit = offeringFitForScoring(db, companyId);
+  const text = [company.description, company.category, company.business_type, ...evidence.map((e) => e.claim)].join(' ').toLowerCase();
+  const productMatch = products.length ? textMatch(text, keywords) : { matched: [], score: 0 };
+  const supporting = evidence.filter((e) => (keywords.size && [...keywords].some((k) => e.claim.toLowerCase().includes(k))) || (e.claim && offeringFit.matched?.some((m) => m.name && e.claim.toLowerCase().includes(m.name.toLowerCase()))));
+  if (offeringFit.configured) {
+    const offeringScore = Number(offeringFit.score) || 0;
+    const fraction = Math.max(offeringScore, productMatch.score);
+    const reasons = [];
+    if (offeringFit.matched?.length) reasons.push(offeringFit.summary);
+    if (productMatch.matched.length) reasons.push(`Approved catalogue terms matched: ${productMatch.matched.join(', ')}.`);
+    if (!reasons.length) reasons.push('No company-specific fit to the configured target offerings has been established.');
+    add('catalogue_relevance', fraction, reasons, supporting.map((e) => e.id), fraction >= 0.5 ? 'inferred' : 'unknown');
+  } else if (!products.length) {
+    add('catalogue_relevance', 0, ['No target offerings or approved product catalogue are configured. Upload/configure the commercial scope before scoring relevance.'], [], 'unknown');
+  } else if (productMatch.matched.length) {
+    add('catalogue_relevance', productMatch.score, [`Matched approved catalogue terms: ${productMatch.matched.join(', ')}.`], supporting.map((e) => e.id), supporting.some((e) => e.classification === 'confirmed') ? 'confirmed' : 'inferred');
   } else {
-    const text = [company.description, company.category, company.business_type, ...evidence.map((e) => e.claim)].join(' ').toLowerCase();
-    const match = textMatch(text, keywords);
-    const supporting = evidence.filter((e) => keywords.size && [...keywords].some((k) => e.claim.toLowerCase().includes(k)));
-    if (match.matched.length) add('catalogue_relevance', match.score, [`Matched catalogue terms: ${match.matched.join(', ')}.`], supporting.map((e) => e.id), supporting.some((e) => e.classification === 'confirmed') ? 'confirmed' : 'inferred');
-    else add('catalogue_relevance', 0, ['No verified match to approved catalogue terms.'], [], 'unknown');
+    add('catalogue_relevance', 0, ['No verified match to approved catalogue terms.'], [], 'unknown');
   }
 
   // 4. Purchasing capacity.
@@ -241,6 +252,7 @@ export function scoreCompany(db, companyId, { actor = null, persist = true, agen
     criteria: result,
     weights: Object.fromEntries(Object.entries(weights).map(([k, v]) => [k, v.points])),
     evidenceConfidence,
+    offeringFit: { configured: Boolean(offeringFit.configured), level: offeringFit.fitLevel, matched: (offeringFit.matched || []).map((m) => ({ key: m.key, name: m.name, fit: m.fit })), summary: offeringFit.summary },
     evaluatedAt: now(),
     version: '1.0',
   };
@@ -274,9 +286,15 @@ export function qualifyCompany(db, companyId, { actor = null, agent = 'buyer_qua
   const company = db.get('SELECT * FROM companies WHERE id = ?', companyId);
   if (!company) throw errors.notFound('Company not found');
   const products = approvedProducts(db);
-  if (!products.length) {
+  const offerings = listOfferings(db);
+  const fit = savedOfferingFit(db, companyId);
+  if (!products.length && !offerings.length) {
     db.run("UPDATE companies SET qualification_status = 'qualifying', updated_at = ? WHERE id = ?", now(), companyId);
-    return { status: 'qualifying', reason: 'approved_catalogue_required', score: company.lead_score };
+    return { status: 'qualifying', reason: 'approved_catalogue_or_target_scope_required', score: company.lead_score };
+  }
+  if (offerings.length && !fit.matched?.length) {
+    db.run("UPDATE companies SET qualification_status = 'qualifying', updated_at = ? WHERE id = ?", now(), companyId);
+    return { status: 'qualifying', reason: 'target_offering_fit_unknown', score: company.lead_score, offeringFit: fit.fitLevel };
   }
   if (company.verification_status !== 'verified') {
     db.run("UPDATE companies SET qualification_status = 'qualifying', updated_at = ? WHERE id = ?", now(), companyId);
@@ -291,7 +309,7 @@ export function qualifyCompany(db, companyId, { actor = null, agent = 'buyer_qua
       summary: `Qualified at ${score}/100`, detail: { score },
     });
     emitEvent(db, { type: 'lead.qualified', aggregateType: 'company', aggregateId: companyId, payload: { companyId, score } });
-    return { status: 'qualified', score };
+    return { status: 'qualified', score, offeringFit: fit.fitLevel, matchedOfferings: fit.matched?.map((m) => m.name) || [] };
   }
   db.run("UPDATE companies SET qualification_status = 'unqualified', updated_at = ? WHERE id = ?", now(), companyId);
   return { status: 'unqualified', score, reason: 'score_below_50' };

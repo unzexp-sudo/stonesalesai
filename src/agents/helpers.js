@@ -104,3 +104,43 @@ export function composePlainMessage({ contact, company, products, language = 'en
 export function summarizeUnknowns(items) {
   return items.filter(Boolean).map((x) => String(x)).slice(0, 20);
 }
+
+export function composePortfolioMessage({ contact, company, fit, products = [], language = 'en', isFollowUp = false }) {
+  const firstName = (contact.name || '').trim().split(/\s+/)[0] || 'there';
+  const companyName = company.name || 'your company';
+  const matched = (fit.matched || []).map((m) => m.name);
+  const all = (fit.all || []).map((m) => m.name);
+  const other = all.filter((name) => !matched.includes(name));
+  const productLine = products.length ? ` Approved product information available: ${products.slice(0, 3).map((p) => p.name).join(', ')}.` : '';
+  const intro = isFollowUp ? `I wanted to follow up on my earlier note to ${companyName}.` : `I am reaching out to ${companyName} because your business appears relevant to our export range.`;
+  if (language === 'id') {
+    const fitLine = fit.fitLevel === 'multi'
+      ? `Kami dapat memasok ${matched.join(' dan ')}. Agar tidak mengirim informasi yang tidak relevan, kategori mana yang sedang Anda beli atau tentukan?`
+      : fit.fitLevel === 'single'
+        ? `Rangkaian kami mencakup ${matched.join(', ')}. Saya tidak menganggap Anda juga membeli ${other.join(' atau ') || 'kategori lainnya'}; jika relevan, saya dapat membahasnya, jika tidak, fokus pada ${matched.join(', ')}.`
+        : `Rangkaian target kami mencakup ${all.join(', ')}. Saya ingin memahami produk apa yang benar-benar Anda pasok sebelum mengirim informasi spesifik.`;
+    return `Halo ${firstName},\n\n${intro}${productLine}\n\n${fitLine}\n\nApakah Anda terbuka untuk percakapan singkat mengenai kebutuhan Anda saat ini?\n\nTerima kasih.`;
+  }
+  if (language === 'vi') {
+    const fitLine = fit.fitLevel === 'multi'
+      ? `Chúng tôi có thể cung cấp ${matched.join(' và ')}. Để tránh gửi thông tin không phù hợp, quý công ty đang mua hoặc chỉ định nhóm sản phẩm nào?`
+      : fit.fitLevel === 'single'
+        ? `Danh mục của chúng tôi gồm ${matched.join(', ')}. Tôi không mặc định quý công ty cũng mua ${other.join(' hoặc ') || 'nhóm khác'}; nếu phù hợp tôi có thể trao đổi, nếu không tôi sẽ tập trung vào ${matched.join(', ')}.`
+        : `Danh mục mục tiêu của chúng tôi gồm ${all.join(', ')}. Tôi muốn hiểu sản phẩm nào quý công ty thực sự cung cấp trước khi gửi thông tin cụ thể.`;
+    return `Xin chào ${firstName},\n\n${intro}${productLine}\n\n${fitLine}\n\nQuý công ty có sẵn sàng trao đổi ngắn về nhu cầu hiện tại không?\n\nTrân trọng.`;
+  }
+  if (language === 'th') {
+    const fitLine = fit.fitLevel === 'multi'
+      ? `เราจัดหา ${matched.join(' และ ')} ได้ เพื่อไม่ให้ส่งข้อมูลที่ไม่เกี่ยวข้อง กรุณาระบุประเภทสินค้าที่ท่านซื้อหรือกำหนดอยู่`
+      : fit.fitLevel === 'single'
+        ? `สินค้าของเราครอบคลุม ${matched.join(', ')} เราไม่ถือว่าท่านซื้อ ${other.join(' หรือ ') || 'หมวดอื่น'} ด้วย หากเกี่ยวข้องเราสามารถหารือได้ หากไม่ เราจะเน้นเฉพาะ ${matched.join(', ')}`
+        : `กลุ่มสินค้าเป้าหมายของเราคือ ${all.join(', ')} เราต้องการทราบว่าท่านจัดหาสินค้าประเภทใดจริงก่อนส่งข้อมูลเฉพาะ`;
+    return `เรียนคุณ ${firstName},\n\n${intro}${productLine}\n\n${fitLine}\n\nท่านสะดวกพูดคุยสั้น ๆ เกี่ยวกับความต้องการปัจจุบันหรือไม่\n\nขอบคุณ`;
+  }
+  const fitLine = fit.fitLevel === 'multi'
+    ? `We can supply both ${matched.join(' and ')}. To avoid sending irrelevant material, which of these do you currently source or specify?`
+    : fit.fitLevel === 'single'
+      ? `Our range includes ${matched.join(', ')}. I am not assuming you also buy ${other.join(' or ') || 'the other category'}; if it is relevant I can cover it, otherwise I will keep this focused on ${matched.join(', ')}.`
+      : `Our target range includes ${all.join(', ')}. I would like to understand which of these your company actually sources before sending anything specific.`;
+  return `Hi ${firstName},\n\n${intro}${productLine}\n\n${fitLine}\n\nWould you be open to a short conversation about your current requirements?\n\nBest regards,`;
+}

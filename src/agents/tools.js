@@ -15,6 +15,7 @@ import { evaluateOutbound } from '../policy/engine.js';
 import { addImportRecord, listImportRecords, tradeDataStatus } from '../domain/imports.js';
 import { getOrCreateConversation, addMessage, listConversations, getConversationDetail } from '../domain/conversations.js';
 import { createTask } from '../domain/tasks.js';
+import { listOfferings, evaluateOfferingFit, savedOfferingFit } from '../domain/offerings.js';
 
 function requireCompany(db, companyId) {
   const company = db.get('SELECT * FROM companies WHERE id = ? AND deleted_at IS NULL', companyId);
@@ -67,6 +68,9 @@ const impl = {
   },
   'knowledge.status': async (db) => currentKnowledgeStatus(db),
   'knowledge.products': async (db, { limit = 50 } = {}) => db.all("SELECT * FROM products WHERE status = 'approved' ORDER BY name LIMIT ?", Math.min(Number(limit) || 50, 200)),
+  'offerings.list': async (db) => listOfferings(db),
+  'offerings.evaluate': async (db, { companyId, persist = true }) => evaluateOfferingFit(db, companyId, { persist, agent: 'offering_fit' }),
+  'offerings.getFit': async (db, { companyId }) => savedOfferingFit(db, companyId),
   'policy.matrix': async (db) => {
     const { getPolicyMatrix } = await import('../policy/engine.js');
     return getPolicyMatrix(db);
@@ -170,14 +174,14 @@ const impl = {
     db.insert('sales_strategies', {
       id: strategyId, company_id: input.companyId, approach: input.approach, rationale: input.rationale || null,
       evidence_ids_json: json(input.evidenceIds || []), contact_id: input.contactId || null, channel: input.channel || null,
-      language: input.language || null, message_angle: input.messageAngle || null, documents_json: json(input.documents || []),
+      language: input.language || null, message_angle: input.messageAngle || null, documents_json: json(input.documents || []), offerings_json: json(input.offerings || []),
       next_step: input.nextStep || null, status: 'draft', created_by_agent: 'sales_strategy', created_at: now(), updated_at: now(),
     });
     return db.get('SELECT * FROM sales_strategies WHERE id = ?', strategyId);
   },
   'strategy.get': async (db, { companyId }) => {
     const row = db.get('SELECT * FROM sales_strategies WHERE company_id = ? ORDER BY created_at DESC LIMIT 1', companyId);
-    return row ? { ...row, evidence_ids: jsonParse(row.evidence_ids_json, []), documents: jsonParse(row.documents_json, []) } : null;
+    return row ? { ...row, evidence_ids: jsonParse(row.evidence_ids_json, []), documents: jsonParse(row.documents_json, []), offerings: jsonParse(row.offerings_json, []) } : null;
   },
   'policy.check': async (db, input) => evaluateOutbound(db, { ...input, persist: true }),
   'outreach.draft': async (db, input) => {

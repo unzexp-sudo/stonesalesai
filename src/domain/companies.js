@@ -1,6 +1,7 @@
 import { id, now, json, jsonParse, normalizeDomain, normalizeEmail, normalizePhone, uniqueBy, clamp, round } from '../util/ids.js';
 import { errors, str, optionalStr, url, email, enumValue } from '../util/validate.js';
 import { audit, activity, emitEvent } from '../db/index.js';
+import { savedOfferingFit, listOfferings } from './offerings.js';
 
 const LEGAL_SUFFIXES = [
   'pt', 'cv', 'tb', 'ud', 'pd', 'persero', 'co', 'ltd', 'limited', 'pte', 'sdn', 'bhd',
@@ -323,6 +324,8 @@ export function companyDetail(db, companyId) {
   const activities = db.all('SELECT * FROM activities WHERE company_id = ? ORDER BY occurred_at DESC LIMIT 200', companyId);
   const scoreHistory = db.all('SELECT * FROM lead_scores WHERE company_id = ? ORDER BY created_at DESC LIMIT 20', companyId);
   const researchRuns = db.all('SELECT * FROM research_runs WHERE company_id = ? ORDER BY started_at DESC LIMIT 50', companyId);
+  const offeringFit = savedOfferingFit(db, companyId);
+  const offerings = listOfferings(db);
   const duplicates = findCompanyDuplicates(db, { name: company.name, countryCode: company.country_code, website: company.website, excludeId: company.id });
   return {
     ...company,
@@ -336,6 +339,8 @@ export function companyDetail(db, companyId) {
     activities,
     score_history: scoreHistory,
     research_runs: researchRuns,
+    offering_fit: offeringFit,
+    available_offerings: offerings.map((o) => ({ id: o.id, key: o.key, name: o.name, keywords: o.keywords })),
     duplicates,
   };
 }
@@ -359,7 +364,9 @@ export function listCompanies(db, query = {}) {
   const offset = (page - 1) * limit;
   const total = db.get(`SELECT COUNT(*) AS c FROM companies WHERE ${where.join(' AND ')}`, ...params).c;
   const rows = db.all(
-    `SELECT * FROM companies WHERE ${where.join(' AND ')} ORDER BY lead_score DESC, created_at DESC LIMIT ? OFFSET ?`,
+    `SELECT companies.*, (SELECT COUNT(*) FROM company_offering_fit f WHERE f.company_id = companies.id AND f.fit IN ('strong','possible')) AS offering_fit_count,
+       (SELECT COUNT(*) FROM offerings o WHERE o.status = 'active') AS offering_count
+     FROM companies WHERE ${where.join(' AND ')} ORDER BY lead_score DESC, created_at DESC LIMIT ? OFFSET ?`,
     ...params, limit, offset,
   );
   return { data: rows.map((r) => ({ ...r, tags: jsonParse(r.tags_json, []), score_breakdown: jsonParse(r.score_breakdown_json, {}) })), page, limit, total };

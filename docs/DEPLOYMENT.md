@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js **25.x** (built-in `node:sqlite`).
+- Node.js **22.5+** (built-in `node:sqlite`; the `npm start` script passes `--experimental-sqlite` so releases where it is still gated work unchanged).
 - A writable data directory (default `./var`) on a persistent volume.
 - A TLS-terminating reverse proxy or direct HTTPS termination for production.
 - Optional: `unzip` (Office extraction), ClamAV (malware scanning), OCR tooling (not included; flagged as unavailable).
@@ -32,8 +32,8 @@ Set `TRUST_PROXY=1` only when a trusted reverse proxy is in front; the current b
 | Variable | Meaning | Default |
 |---|---|---|
 | `NODE_ENV` | `production`/`development`/`test` | `production` |
-| `HOST` / `PORT` | HTTP bind | `127.0.0.1` / `4310` |
-| `APP_URL` | public base URL used in unsubscribe/quote links and secure-cookie decisions | `http://127.0.0.1:4310` |
+| `HOST` / `PORT` | HTTP bind | `0.0.0.0` / platform `PORT` when hosted; otherwise `127.0.0.1` / `4310` |
+| `APP_URL` | public base URL used in unsubscribe/quote links and secure-cookie decisions | `https://$RAILWAY_PUBLIC_DOMAIN` when served by Railway; otherwise loopback |
 | `DATA_DIR` | SQLite, uploads, backups, logs, master key | `./var` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | first-boot admin only | generated |
 | `STONE_MASTER_KEY` | 32-byte base64/hex encryption key; otherwise generated file | generated |
@@ -42,6 +42,44 @@ Set `TRUST_PROXY=1` only when a trusted reverse proxy is in front; the current b
 | `WORKER_ENABLED` | in-process worker | on except tests |
 | `WORKER_INTERVAL_MS` | queue poll interval | `1500` |
 | `STONE_TEST_ALLOW_PRIVATE_FETCH` | **test-only** localhost fetch allowance; never set in production | off |
+
+## Railway (and other managed platforms)
+
+Railway terminates TLS at its edge and forwards to the container, so the process must
+listen on **all interfaces** and on the port Railway injects as `PORT`. Bare-metal
+deployments behind nginx should keep `HOST=127.0.0.1`; platform deployments must not.
+
+```bash
+# In the Railway service variables
+HOST=0.0.0.0                      # required: edge router cannot reach 127.0.0.1
+DATA_DIR=/data                    # mount a volume here, see below
+ADMIN_EMAIL=owner@example.com
+ADMIN_PASSWORD='a-long-unique-initial-password'
+APP_URL=https://<your-domain>     # optional; defaults to https://$RAILWAY_PUBLIC_DOMAIN
+```
+
+Notes:
+
+- If `HOST` is unset the server now binds `0.0.0.0` automatically whenever `PORT` is
+  provided by the platform, and `127.0.0.1` otherwise.
+- `railway.json` sets the start command (`npm start`) and a `/healthz` health check, so a
+  container that cannot serve traffic is reported as a failed deploy instead of a live
+  service returning `502 Bad Gateway`.
+- Attach a **persistent volume** at `DATA_DIR` (`/data`). Container storage is
+  ephemeral: without a volume the SQLite database, uploads and master key are lost on
+  every redeploy.
+- The generated first-boot administrator password is written to
+  `$DATA_DIR/initial-admin.txt`. Set `ADMIN_PASSWORD` instead if you cannot read the
+  filesystem, then delete the file after the first login.
+- The platform's public hostname is picked up from `RAILWAY_PUBLIC_DOMAIN`; with it the
+  session cookie is issued `Secure`, which is correct behind the edge's HTTPS.
+
+### Gateway/502 quick checklist
+
+1. `railway logs` — confirm the process reached `Stone Intelligence AI listening`.
+2. The log line must read `http://0.0.0.0:<port>`, not `127.0.0.1`.
+3. The listening port must equal Railway's injected `PORT` and the domain's target port.
+4. `GET /healthz` should return `200` on the public domain once the above are correct.
 
 ## Reverse proxy
 

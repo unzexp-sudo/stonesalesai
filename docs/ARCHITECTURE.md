@@ -43,7 +43,7 @@ Key invariants:
 | Security | `users`, `sessions`, `api_keys`, `audit_log` |
 | Configuration | `settings`, `system_state`, `markets`, `pipeline_stages`, `scoring_weights` |
 | Integrations | `integrations`, `webhook_events`, `ai_calls` |
-| Companies | `companies`, `company_aliases`, `sources`, `evidence`, `research_runs` |
+| Companies | `companies`, `company_aliases`, `sources`, `evidence`, `research_runs`, `offerings`, `company_offering_fit` |
 | Contacts | `contacts`, `contact_evidence`, `consent_records`, `suppressions` |
 | Trade | `import_records`, `market_trade_stats` |
 | Scoring | `lead_scores` |
@@ -93,6 +93,10 @@ Agents do not call each other. They mutate through domain/tool functions and rel
 - External sends use max one attempt and an idempotency key; the platform does not automatically retry a send that may have reached the provider.
 - Inbound webhooks are stored and deduplicated by provider/external hash.
 - Channel messages have idempotency keys and external IDs; duplicate delivery cannot create a second message record.
+
+## 5.1 Target offering fit
+
+`offerings` is the owner-controlled category scope. It is deliberately separate from the product catalogue: it contains category names, search keywords and pitch guidance, never specifications or prices. `company_offering_fit` stores the evaluated fit (`strong`, `possible`, `unknown`, `none`), confidence and evidence per company. Discovery searches each active offering, buyer qualification evaluates fit, the 15-point `catalogue_relevance` scoring criterion rewards multi/strong fit over single/possible fit, and sales strategy/outreach select either a multi-category or single-category pitch. Unknown fit is never treated as negative proof.
 
 ## 6. Policy enforcement
 

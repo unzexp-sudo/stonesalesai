@@ -38,7 +38,7 @@ const PIPELINE = [
 const WEIGHTS = [
   ['purchasing_activity', 'Evidence of relevant purchasing activity', 20, 'Company-specific, relevant import or purchasing evidence. National statistics never count.'],
   ['sourcing_behaviour', 'Evidence of relevant sourcing behaviour', 15, 'Company-specific sourcing from China or comparable origins, or explicit importer behaviour.'],
-  ['catalogue_relevance', 'Relevance to the uploaded company catalogue', 15, 'Match between verified company activity and approved catalogue products/categories.'],
+  ['catalogue_relevance', 'Relevance to target product scope and approved catalogue', 15, 'Fit to the owner\'s configured target offerings and approved catalogue products. Evidence confidence is kept separate.'],
   ['purchasing_capacity', 'Purchasing capacity indicators', 15, 'Company-specific values, frequency, scale, branches, projects or other credible capacity evidence.'],
   ['commercial_relevance', 'Wholesale, distribution or commercial relevance', 10, 'Importer, distributor, wholesaler, trader, retailer, processor, contractor or developer fit.'],
   ['scale_credibility', 'Company scale and credibility', 10, 'Verification status and corroborating credible sources.'],
@@ -46,19 +46,39 @@ const WEIGHTS = [
   ['contact_quality', 'Contact information quality', 5, 'Verified, usable contact details with a permitted route.'],
 ];
 
+const AGENT_MAX_TOOL_CALLS = {
+  market_research: 30,
+  company_discovery: 80,
+  company_verification: 30,
+  import_intelligence: 20,
+  decision_maker_discovery: 80,
+  buyer_qualification: 30,
+  lead_scoring: 10,
+  duplicate_detection: 30,
+  sales_strategy: 30,
+  outreach: 30,
+  conversation_intelligence: 30,
+  followup_intelligence: 100,
+};
+
 const AGENTS = [
-  ['market_research', 'Market Research', 'Researches target-market conditions, buyer segments and market-specific sales context using only available sources. Records gaps rather than inventing facts.', ['search.web', 'market.profile', 'market.brief.save', 'knowledge.search', 'analytics.performance'], { requiresSearch: false }],
-  ['company_discovery', 'Company Discovery', 'Finds genuinely new candidate companies from permitted configured sources, imports or operator submissions, and deduplicates before creating records.', ['research.capacity', 'campaigns.get', 'market.profile', 'search.web', 'companies.lookup', 'companies.create', 'evidence.record', 'opportunities.create'], { requiresSearch: false }],
+  ['market_research', 'Market Research', 'Researches target-market conditions, buyer segments and market-specific sales context using only available sources. Records gaps rather than inventing facts.', ['search.web', 'market.profile', 'market.brief.save', 'knowledge.search', 'offerings.list', 'analytics.performance'], { requiresSearch: false }],
+  ['company_discovery', 'Company Discovery', 'Finds genuinely new candidate companies from permitted configured sources, imports or operator submissions, and deduplicates before creating records.', ['research.capacity', 'campaigns.get', 'market.profile', 'search.web', 'companies.lookup', 'companies.create', 'evidence.record', 'offerings.list', 'opportunities.create'], { requiresSearch: false }],
   ['company_verification', 'Company Verification', 'Verifies legal/trading identity, website credibility and active-business signals from public sources. Marks confidence and sources.', ['companies.get', 'companies.verify', 'companies.update', 'web.fetch', 'dns.lookup', 'evidence.record', 'contacts.list', 'knowledge.search'], {}],
   ['import_intelligence', 'Import Intelligence', 'Collects company-level trade evidence from licensed/uploaded datasets and clearly distinguishes it from market-level statistics.', ['companies.get', 'imports.list', 'trade.lookup', 'evidence.record', 'analytics.performance'], { requiresTradeData: false }],
   ['decision_maker_discovery', 'Decision-Maker Discovery', 'Finds commercially relevant named people from public company pages and verified sources, with evidence and confidence.', ['companies.get', 'web.fetch', 'contacts.list', 'contacts.create', 'evidence.record'], {}],
-  ['buyer_qualification', 'Buyer Qualification', 'Assesses whether a company plausibly buys the owner catalogue, based on evidence and commercial fit. Never invents requirements.', ['companies.get', 'evidence.list', 'imports.list', 'knowledge.status', 'knowledge.products', 'scoring.compute', 'scoring.qualify'], {}],
-  ['lead_scoring', 'Lead Scoring', 'Applies the configurable, transparent 100-point score and keeps evidence confidence separate.', ['companies.get', 'scoring.compute', 'scoring.weights', 'evidence.list', 'imports.list'], {}],
+  ['buyer_qualification', 'Buyer Qualification', 'Assesses whether a company plausibly buys the owner catalogue, based on evidence and commercial fit. Never invents requirements.', ['companies.get', 'evidence.list', 'imports.list', 'knowledge.status', 'knowledge.products', 'offerings.list', 'offerings.evaluate', 'scoring.compute', 'scoring.qualify'], {}],
+  ['lead_scoring', 'Lead Scoring', 'Applies the configurable, transparent 100-point score and keeps evidence confidence separate.', ['companies.get', 'scoring.compute', 'scoring.weights', 'evidence.list', 'imports.list', 'offerings.evaluate'], {}],
   ['duplicate_detection', 'Duplicate Detection', 'Detects duplicate companies, aliases, subsidiaries and contacts using deterministic matching and reviewable confidence.', ['companies.get', 'companies.duplicates', 'companies.lookup', 'companies.merge', 'contacts.lookup', 'approvals.request'], {}],
-  ['sales_strategy', 'Sales Strategy', 'Builds a company-specific approach using verified evidence, approved catalogue knowledge and market context.', ['companies.get', 'evidence.list', 'contacts.list', 'knowledge.search', 'knowledge.status', 'knowledge.products', 'policy.matrix', 'strategy.get', 'strategy.save'], {}],
-  ['outreach', 'Outreach', 'Prepares personalised permitted messages and submits them to the independent policy engine before any external action.', ['companies.get', 'contacts.list', 'knowledge.status', 'knowledge.products', 'strategy.get', 'outreach.draft', 'policy.check', 'approvals.request', 'tasks.create'], {}],
-  ['conversation_intelligence', 'Conversation Intelligence', 'Classifies inbound replies, retrieves verified answers, drafts responses and escalates commercial commitments for approval.', ['companies.get', 'contacts.list', 'conversations.get', 'conversations.translateMessage', 'conversations.recordInsight', 'crm.advanceStage', 'knowledge.search', 'knowledge.status', 'knowledge.products', 'messages.draft', 'messages.send', 'policy.check', 'approvals.request', 'tasks.create'], {}],
-  ['followup_intelligence', 'Follow-up Intelligence', 'Manages due follow-ups, stops cadences on replies/opt-outs, and analyses outcomes without changing policy or pricing limits.', ['outreach.due', 'outreach.followupCandidates', 'companies.get', 'contacts.list', 'knowledge.products', 'strategy.get', 'outreach.draft', 'policy.check', 'analytics.performance', 'tasks.create'], {}],
+  ['sales_strategy', 'Sales Strategy', 'Builds a company-specific approach using verified evidence, approved catalogue knowledge and market context.', ['companies.get', 'evidence.list', 'contacts.list', 'knowledge.search', 'knowledge.status', 'knowledge.products', 'offerings.list', 'offerings.evaluate', 'policy.matrix', 'strategy.get', 'strategy.save'], {}],
+  ['outreach', 'Outreach', 'Prepares personalised permitted messages and submits them to the independent policy engine before any external action.', ['companies.get', 'contacts.list', 'knowledge.status', 'knowledge.products', 'offerings.list', 'offerings.evaluate', 'strategy.get', 'outreach.draft', 'policy.check', 'approvals.request', 'tasks.create'], {}],
+  ['conversation_intelligence', 'Conversation Intelligence', 'Classifies inbound replies, retrieves verified answers, drafts responses and escalates commercial commitments for approval.', ['companies.get', 'contacts.list', 'conversations.get', 'conversations.translateMessage', 'conversations.recordInsight', 'crm.advanceStage', 'knowledge.search', 'knowledge.status', 'knowledge.products', 'offerings.list', 'messages.draft', 'messages.send', 'policy.check', 'approvals.request', 'tasks.create'], {}],
+  ['followup_intelligence', 'Follow-up Intelligence', 'Manages due follow-ups, stops cadences on replies/opt-outs, and analyses outcomes without changing policy or pricing limits.', ['outreach.due', 'outreach.followupCandidates', 'companies.get', 'contacts.list', 'knowledge.products', 'offerings.list', 'offerings.evaluate', 'strategy.get', 'outreach.draft', 'policy.check', 'analytics.performance', 'tasks.create'], {}],
+];
+
+const OFFERINGS = [
+  ['off_floor_tiles', 'floor_tiles', 'Floor tiles', 'Owner-supplied target category: floor tiles. The actual tile products, specifications, sizes, finishes and prices must come from the owner catalogue.', ['floor tile', 'floor tiles', 'tile', 'tiles', 'tiling', 'flooring', 'floor covering'], 'Lead with the owner-approved floor tile range and the buyer\'s project or resale requirements. Ask about applications, formats, quantities and destination before offering any specific product or price.', 90],
+  ['off_aluminium_building_systems', 'aluminium_building_systems', 'Aluminium building systems', 'Owner-supplied target category: aluminium building systems. The actual systems, profiles, specifications and prices must come from the owner catalogue.', ['aluminium', 'aluminum', 'facade', 'facades', 'curtain wall', 'window', 'windows', 'door', 'doors', 'glazing', 'profile', 'profiles', 'building systems', 'aluminium systems', 'aluminum systems'], 'Lead with the owner-approved aluminium building systems and the buyer\'s façade, window, door or project requirements. Ask about project type, technical requirements and volumes before offering specifications or prices.', 90],
 ];
 
 const INTEGRATIONS = [
@@ -150,14 +170,23 @@ export function seedDatabase(db) {
       db.run(
         `INSERT OR IGNORE INTO agent_definitions
          (key, name, description, enabled, max_runs_per_hour, max_tool_calls, timeout_ms, allowed_tools_json, config_json, updated_at)
-         VALUES (?, ?, ?, 1, 60, 12, 120000, ?, ?, ?)`,
-        key, name, description, json(tools), json(cfg), ts,
+         VALUES (?, ?, ?, 1, 60, ?, 120000, ?, ?, ?)`,
+        key, name, description, AGENT_MAX_TOOL_CALLS[key] || 12, json(tools), json(cfg), ts,
+      );
+    }
+
+    for (const [offeringId, key, name, description, keywords, pitchAngle, priority] of OFFERINGS) {
+      db.run(
+        `INSERT INTO offerings (id, key, name, description, keywords_json, pitch_angle, priority, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?) ON CONFLICT(key) DO NOTHING`,
+        offeringId, key, name, description, json(keywords), pitchAngle, priority, ts, ts,
       );
     }
 
     // Tool allowlists are code capabilities and must follow the implementation on upgrade.
     for (const [key, , , tools] of AGENTS) {
       db.run('UPDATE agent_definitions SET allowed_tools_json = ? WHERE key = ?', json(tools), key);
+      db.run('UPDATE agent_definitions SET max_tool_calls = ? WHERE key = ? AND max_tool_calls = 12', AGENT_MAX_TOOL_CALLS[key] || 12, key);
     }
 
     for (const [key, name, category, perms, capability, notes] of INTEGRATIONS) {

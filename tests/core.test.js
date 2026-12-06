@@ -11,8 +11,8 @@ test('core workflow: discover, verify, enrich, qualify, outreach, inbound, reply
   const companyName = 'PT Nusantara Industrial Supplies';
   const company = (await env.client.post('/api/companies', {
     name: companyName, countryCode: 'ID', website: site.baseUrl,
-    businessType: 'distributor', category: 'stone cladding and construction supplies',
-    description: 'Distributor of stone cladding, anchors and construction supplies for contractors.',
+    businessType: 'distributor', category: 'floor tiles and construction supplies',
+    description: 'Distributor of floor tiles, aluminium building systems and construction supplies for contractors.',
     sourceUrl: `${site.baseUrl}/about`,
   })).json.company;
   assert.ok(company.id);
@@ -26,7 +26,7 @@ test('core workflow: discover, verify, enrich, qualify, outreach, inbound, reply
   const contactId = dm.output.created[0].id;
   assert.equal(dm.output.created[0].name, 'Budi Santoso');
 
-  const csv = 'Product: Stone Cladding Panel\nSpecification: 600x300x20mm\nPrice: USD 25.00\nMOQ: 100\nLead time: 21 days\n';
+  const csv = 'Product: Floor Tile\nSpecification: 600x300mm\nPrice: USD 25.00\nMOQ: 100\nLead time: 21 days\n';
   const form = new FormData();
   form.append('file', new Blob([csv], { type: 'text/plain' }), 'catalogue.txt');
   form.append('title', 'Owner catalogue');
@@ -36,14 +36,14 @@ test('core workflow: discover, verify, enrich, qualify, outreach, inbound, reply
   const docId = upload.json.results[0].document.id;
   await env.client.post(`/api/knowledge/documents/${docId}/extract`, {});
   await env.client.post(`/api/knowledge/documents/${docId}/approve`, { force: true, notes: 'test review' });
-  const product = (await env.client.post('/api/products', { name: 'Stone Cladding Panel', category: 'Stone cladding', description: 'Natural stone cladding panel', sourceDocumentId: docId, specs: { hs_code: '6802' } })).json.product;
+  const product = (await env.client.post('/api/products', { name: 'Floor Tile', category: 'Floor tiles', description: 'Floor tile product', sourceDocumentId: docId, specs: { hs_code: '6907' } })).json.product;
   await env.client.patch(`/api/products/${product.id}`, { status: 'approved' });
   const priceList = (await env.client.post('/api/price-lists', { name: 'Export USD', currency: 'USD' })).json.priceList;
   await env.client.post(`/api/price-lists/${priceList.id}/prices`, { productId: product.id, minQuantity: 100, unitPriceCents: 2500, internalCostCents: 1500, floorPriceCents: 2000, maxDiscountPct: 5 });
   await env.client.post(`/api/price-lists/${priceList.id}/approve`, {});
 
   const importResult = await env.client.post(`/api/companies/${company.id}/imports`, {
-    productDescription: 'Stone cladding panels', hsCode: '6802.10', originCountry: 'China', exporterName: 'Fujian Stone Export Co',
+    productDescription: 'Floor tiles', hsCode: '6907.21', originCountry: 'China', exporterName: 'Fujian Stone Export Co',
     importDate: '2026-10-01', valueCents: 5000000, currency: 'USD', quantity: 2000, quantityUnit: 'm2',
     sourceTitle: 'Licensed trade dataset (test fixture)', dataCoverage: 'Synthetic test fixture, not a real shipment',
   });

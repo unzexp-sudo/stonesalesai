@@ -5,15 +5,15 @@
   "description": "AI-operated international B2B export sales and intelligence platform (environment-native Node 25 + SQLite).",
   "type": "module",
   "engines": {
-    "node": ">=25.0.0"
+    "node": ">=22.5.0"
   },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "dev": "NODE_ENV=development node --disable-warning=ExperimentalWarning --watch server.js",
-    "test": "NODE_ENV=test STONE_TEST_ALLOW_PRIVATE_FETCH=1 node --disable-warning=ExperimentalWarning --test --test-concurrency=1 tests/*.test.js",
-    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
-    "integrity": "node --disable-warning=ExperimentalWarning scripts/integrity.js",
-    "restore": "node --disable-warning=ExperimentalWarning scripts/restore.js",
-    "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.js"
+    "start": "node --experimental-sqlite --disable-warning=ExperimentalWarning server.js",
+    "dev": "NODE_ENV=development node --experimental-sqlite --disable-warning=ExperimentalWarning --watch server.js",
+    "test": "NODE_ENV=test STONE_TEST_ALLOW_PRIVATE_FETCH=1 node --experimental-sqlite --disable-warning=ExperimentalWarning --test --test-concurrency=1 tests/*.test.js",
+    "backup": "node --experimental-sqlite --disable-warning=ExperimentalWarning scripts/backup.js",
+    "integrity": "node --experimental-sqlite --disable-warning=ExperimentalWarning scripts/integrity.js",
+    "restore": "node --experimental-sqlite --disable-warning=ExperimentalWarning scripts/restore.js",
+    "create-admin": "node --experimental-sqlite --disable-warning=ExperimentalWarning scripts/create-admin.js"
   }
 }

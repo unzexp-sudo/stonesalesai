@@ -8,18 +8,18 @@ async function seedQualified(env) {
   const { recordEvidence, markVerified } = await import('../src/domain/companies.js');
   const company = (await env.client.post('/api/companies', {
     name: uniqueName('PT Automation Buyer'), countryCode: 'ID', businessType: 'distributor',
-    category: 'stone cladding', description: 'Distributor of stone cladding and construction products.',
+    category: 'floor tiles', description: 'Distributor of floor tiles and construction products.',
     sourceUrl: 'https://example.test/about',
   })).json.company;
-  recordEvidence(env.db, { companyId: company.id, claimType: 'business_description', claim: 'Distributor of stone cladding.', classification: 'confirmed', confidence: 0.9, sourceUrl: 'https://example.test/about', sourceTitle: 'About', reliability: 'high' });
+  recordEvidence(env.db, { companyId: company.id, claimType: 'business_description', claim: 'Distributor of floor tiles.', classification: 'confirmed', confidence: 0.9, sourceUrl: 'https://example.test/about', sourceTitle: 'About', reliability: 'high' });
   markVerified(env.db, company.id, { status: 'verified', notes: 'test' });
   const contact = (await env.client.post(`/api/companies/${company.id}/contacts`, { name: 'Ayu Putri', position: 'Purchasing Manager', email: 'ayu@example.test', roleType: 'procurement', classification: 'confirmed', confidence: 0.9, sourceUrl: 'https://example.test/contact' })).json.contact;
-  const product = (await env.client.post('/api/products', { name: 'Stone Cladding', category: 'stone cladding', description: 'Panel' })).json.product;
+  const product = (await env.client.post('/api/products', { name: 'Floor Tile', category: 'floor tiles', description: 'Tile' })).json.product;
   await env.client.patch(`/api/products/${product.id}`, { status: 'approved' });
   const list = (await env.client.post('/api/price-lists', { name: 'USD' })).json.priceList;
   await env.client.post(`/api/price-lists/${list.id}/prices`, { productId: product.id, minQuantity: 1, unitPriceCents: 5000, internalCostCents: 3000, floorPriceCents: 4500 });
   await env.client.post(`/api/price-lists/${list.id}/approve`, {});
-  await env.client.post(`/api/companies/${company.id}/imports`, { productDescription: 'Stone cladding', hsCode: '6802', originCountry: 'China', valueCents: 2000000, currency: 'USD', sourceTitle: 'Test license' });
+  await env.client.post(`/api/companies/${company.id}/imports`, { productDescription: 'Floor tiles', hsCode: '6907', originCountry: 'China', valueCents: 2000000, currency: 'USD', sourceTitle: 'Test license' });
   await env.client.post(`/api/companies/${company.id}/score`, {});
   await env.client.post(`/api/companies/${company.id}/qualify`, {});
   await env.client.post(`/api/companies/${company.id}/strategy`, {});

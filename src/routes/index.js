@@ -17,6 +17,7 @@ import { register as imports } from './imports.js';
 import { register as webhooks } from './webhooks.js';
 import { register as publicRoutes } from './public.js';
 import { register as tasks } from './tasks.js';
+import { register as offerings } from './offerings.js';
 
 export function registerRoutes(router, deps) {
   auth(router, deps);
@@ -38,4 +39,5 @@ export function registerRoutes(router, deps) {
   webhooks(router, deps);
   publicRoutes(router, deps);
   tasks(router, deps);
+  offerings(router, deps);
 }

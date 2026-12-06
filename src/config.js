@@ -18,14 +18,27 @@ const env = process.env;
 const nodeEnv = env.NODE_ENV || 'production';
 const dataDir = path.resolve(ROOT, env.DATA_DIR || 'var');
 
+const port = int(env.PORT, 4310);
+// Managed platforms (Railway, Render, Fly, Heroku, …) inject PORT and route traffic
+// from outside the container, so the process must bind all interfaces. Without a
+// platform-provided PORT we keep the conservative loopback-only default.
+const platformHosted = Boolean(env.PORT);
+const host = env.HOST || (platformHosted ? '0.0.0.0' : '127.0.0.1');
+// Public base URL used for secure-cookie decisions and absolute links. Railway
+// exposes its generated domain as RAILWAY_PUBLIC_DOMAIN.
+const railwayDomain = env.RAILWAY_PUBLIC_DOMAIN;
+const defaultAppUrl = railwayDomain
+  ? `https://${railwayDomain}`
+  : `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
+
 export const config = Object.freeze({
   root: ROOT,
   env: nodeEnv,
   isTest: nodeEnv === 'test',
   isProduction: nodeEnv === 'production',
-  host: env.HOST || '127.0.0.1',
-  port: int(env.PORT, 4310),
-  appUrl: (env.APP_URL || `http://127.0.0.1:${int(env.PORT, 4310)}`).replace(/\/$/, ''),
+  host,
+  port,
+  appUrl: (env.APP_URL || defaultAppUrl).replace(/\/$/, ''),
   dataDir,
   dbPath: path.resolve(dataDir, env.DB_FILE || 'stone.sqlite'),
   uploadDir: path.resolve(dataDir, 'documents'),
